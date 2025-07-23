@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:markdown_editor/services/pdf_export_service.dart';
@@ -27,6 +29,12 @@ class _ProjectScreenState extends State<ProjectScreen> {
   final Map<String, TextEditingController> _fileControllers = {};
   final ProjectService _projectService = ProjectService();
   PreviewPosition _previewPosition = PreviewPosition.right;
+
+  // Новые переменные для управления разделителем
+  double _splitRatio = 0.5;
+  bool _isDragging = false;
+  double _minSplitRatio = 0.2;
+  double _maxSplitRatio = 0.8;
 
   @override
   void initState() {
@@ -366,6 +374,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   if (position != PreviewPosition.disable) {
                     _isPreviewMode = false;
                   }
+                  // Сброс соотношения при смене режима
+                  _splitRatio = 0.5;
                 });
               },
               itemBuilder: (context) => [
@@ -387,9 +397,12 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 PopupMenuItem(
                   value: PreviewPosition.right,
                   child: ListTile(
-                    leading: Icon(
-                      Icons.splitscreen,
-                      color: colorScheme.onSurface,
+                    leading: Transform.rotate(
+                      angle: 90 * (math.pi / 180),
+                      child: Icon(
+                        Icons.splitscreen,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
                     title: Text(
                       'Разделение по вертикали',
@@ -584,133 +597,204 @@ class _ProjectScreenState extends State<ProjectScreen> {
                               },
                             );
                           case PreviewPosition.right:
-                            return Row(
-                              children: [
-                                Expanded(
-                                  flex: 1,
-                                  child: Container(
-                                    color: colorScheme.surface,
-                                    child: TextField(
-                                      controller:
-                                          _fileControllers[_selectedFilePath],
-                                      maxLines: null,
-                                      expands: true,
-                                      style: textTheme.bodyMedium?.copyWith(
-                                        color: colorScheme.onSurface,
-                                      ),
-                                      decoration: InputDecoration(
-                                        border: InputBorder.none,
-                                        contentPadding: EdgeInsets.all(16),
-                                        hintText:
-                                            'Начните писать Markdown текст...',
-                                        hintStyle: textTheme.bodyMedium
-                                            ?.copyWith(
-                                              color: colorScheme.onSurface
-                                                  .withOpacity(0.5),
-                                            ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                VerticalDivider(
-                                  width: 1,
-                                  color: colorScheme.outline,
-                                ),
-                                Expanded(
-                                  flex: 1,
-                                  child: ListenableBuilder(
-                                    listenable:
-                                        _fileControllers[_selectedFilePath]!,
-                                    builder: (context, _) {
-                                      return Container(
-                                        color: colorScheme.background,
-                                        child: Markdown(
-                                          data:
-                                              _fileControllers[_selectedFilePath]
-                                                  ?.text ??
-                                              '',
-                                          styleSheet: _buildMarkdownStyleSheet(
-                                            context,
+                            return LayoutBuilder(
+                              builder: (context, constraints) {
+                                return Row(
+                                  children: [
+                                    // Редактор
+                                    SizedBox(
+                                      width:
+                                          constraints.maxWidth * _splitRatio -
+                                          2,
+                                      child: Container(
+                                        color: colorScheme.surface,
+                                        child: TextField(
+                                          controller:
+                                              _fileControllers[_selectedFilePath],
+                                          maxLines: null,
+                                          expands: true,
+                                          style: textTheme.bodyMedium?.copyWith(
+                                            color: colorScheme.onSurface,
+                                          ),
+                                          decoration: InputDecoration(
+                                            border: InputBorder.none,
+                                            contentPadding: EdgeInsets.all(16),
+                                            hintText:
+                                                'Начните писать Markdown текст...',
+                                            hintStyle: textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  color: colorScheme.onSurface
+                                                      .withOpacity(0.5),
+                                                ),
                                           ),
                                         ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
+                                      ),
+                                    ),
+                                    // Разделитель
+                                    MouseRegion(
+                                      cursor: SystemMouseCursors.resizeColumn,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.translucent,
+                                        onPanStart: (details) =>
+                                            setState(() => _isDragging = true),
+                                        onPanUpdate: (details) {
+                                          setState(() {
+                                            final newRatio =
+                                                _splitRatio +
+                                                details.delta.dx /
+                                                    constraints.maxWidth;
+                                            _splitRatio = newRatio.clamp(
+                                              _minSplitRatio,
+                                              _maxSplitRatio,
+                                            );
+                                          });
+                                        },
+                                        onPanEnd: (details) =>
+                                            setState(() => _isDragging = false),
+                                        child: Container(
+                                          width: 4,
+                                          color: _isDragging
+                                              ? colorScheme.primary.withOpacity(
+                                                  0.5,
+                                                )
+                                              : colorScheme.outline,
+                                        ),
+                                      ),
+                                    ),
+                                    // Превью
+                                    Expanded(
+                                      child: ListenableBuilder(
+                                        listenable:
+                                            _fileControllers[_selectedFilePath]!,
+                                        builder: (context, _) {
+                                          return Container(
+                                            color: colorScheme.background,
+                                            child: Markdown(
+                                              data:
+                                                  _fileControllers[_selectedFilePath]
+                                                      ?.text ??
+                                                  '',
+                                              styleSheet:
+                                                  _buildMarkdownStyleSheet(
+                                                    context,
+                                                  ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
                             );
                           case PreviewPosition.bottom:
-                            return Column(
-                              children: [
-                                Expanded(
-                                  child: Container(
-                                    color: colorScheme.surface,
-                                    child: TextField(
-                                      controller:
-                                          _fileControllers[_selectedFilePath],
-                                      maxLines: null,
-                                      expands: true,
-                                      style: textTheme.bodyMedium?.copyWith(
-                                        color: colorScheme.onSurface,
-                                      ),
-                                      decoration: InputDecoration(
-                                        border: InputBorder.none,
-                                        contentPadding: EdgeInsets.all(16),
-                                        hintText:
-                                            'Начните писать Markdown текст...',
-                                        hintStyle: textTheme.bodyMedium
-                                            ?.copyWith(
-                                              color: colorScheme.onSurface
-                                                  .withOpacity(0.5),
-                                            ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Divider(height: 1, color: colorScheme.outline),
-                                Expanded(
-                                  child: ListenableBuilder(
-                                    listenable:
-                                        _fileControllers[_selectedFilePath]!,
-                                    builder: (context, _) {
-                                      return Container(
-                                        color: colorScheme.background,
-                                        child: Markdown(
-                                          data:
-                                              _fileControllers[_selectedFilePath]
-                                                  ?.text ??
-                                              '',
-                                          styleSheet: _buildMarkdownStyleSheet(
-                                            context,
+                            return LayoutBuilder(
+                              builder: (context, constraints) {
+                                return Column(
+                                  children: [
+                                    // Редактор
+                                    SizedBox(
+                                      height:
+                                          constraints.maxHeight * _splitRatio -
+                                          2,
+                                      child: Container(
+                                        color: colorScheme.surface,
+                                        child: TextField(
+                                          controller:
+                                              _fileControllers[_selectedFilePath],
+                                          maxLines: null,
+                                          expands: true,
+                                          style: textTheme.bodyMedium?.copyWith(
+                                            color: colorScheme.onSurface,
+                                          ),
+                                          decoration: InputDecoration(
+                                            border: InputBorder.none,
+                                            contentPadding: EdgeInsets.all(16),
+                                            hintText:
+                                                'Начните писать Markdown текст...',
+                                            hintStyle: textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  color: colorScheme.onSurface
+                                                      .withOpacity(0.5),
+                                                ),
                                           ),
                                         ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
+                                      ),
+                                    ),
+                                    // Разделитель
+                                    MouseRegion(
+                                      cursor: SystemMouseCursors.resizeRow,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.translucent,
+                                        onPanStart: (details) =>
+                                            setState(() => _isDragging = true),
+                                        onPanUpdate: (details) {
+                                          setState(() {
+                                            final newRatio =
+                                                _splitRatio +
+                                                details.delta.dy /
+                                                    constraints.maxHeight;
+                                            _splitRatio = newRatio.clamp(
+                                              _minSplitRatio,
+                                              _maxSplitRatio,
+                                            );
+                                          });
+                                        },
+                                        onPanEnd: (details) =>
+                                            setState(() => _isDragging = false),
+                                        child: Container(
+                                          height: 4,
+                                          color: _isDragging
+                                              ? colorScheme.primary.withOpacity(
+                                                  0.5,
+                                                )
+                                              : colorScheme.outline,
+                                        ),
+                                      ),
+                                    ),
+                                    // Превью
+                                    Expanded(
+                                      child: ListenableBuilder(
+                                        listenable:
+                                            _fileControllers[_selectedFilePath]!,
+                                        builder: (context, _) {
+                                          return Container(
+                                            color: colorScheme.background,
+                                            child: Markdown(
+                                              data:
+                                                  _fileControllers[_selectedFilePath]
+                                                      ?.text ??
+                                                  '',
+                                              styleSheet:
+                                                  _buildMarkdownStyleSheet(
+                                                    context,
+                                                  ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
                             );
                           case PreviewPosition.disable:
-                            return Expanded(
-                              child: Container(
-                                color: colorScheme.surface,
-                                child: TextField(
-                                  controller:
-                                      _fileControllers[_selectedFilePath],
-                                  maxLines: null,
-                                  expands: true,
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.onSurface,
-                                  ),
-                                  decoration: InputDecoration(
-                                    border: InputBorder.none,
-                                    contentPadding: EdgeInsets.all(16),
-                                    hintText:
-                                        'Начните писать Markdown текст...',
-                                    hintStyle: textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurface.withOpacity(
-                                        0.5,
-                                      ),
+                            return Container(
+                              color: colorScheme.surface,
+                              child: TextField(
+                                controller: _fileControllers[_selectedFilePath],
+                                maxLines: null,
+                                expands: true,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurface,
+                                ),
+                                decoration: InputDecoration(
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.all(16),
+                                  hintText: 'Начните писать Markdown текст...',
+                                  hintStyle: textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.onSurface.withOpacity(
+                                      0.5,
                                     ),
                                   ),
                                 ),
@@ -827,13 +911,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final textTheme = theme.textTheme;
 
     return MarkdownStyleSheet(
-      // Основные стили текста
       p: textTheme.bodyMedium?.copyWith(
         color: colorScheme.onBackground,
         height: 1.5,
       ),
-
-      // Заголовки
       h1: textTheme.displaySmall?.copyWith(
         color: colorScheme.onBackground,
         fontWeight: FontWeight.bold,
@@ -858,20 +939,14 @@ class _ProjectScreenState extends State<ProjectScreen> {
         color: colorScheme.onBackground,
         fontWeight: FontWeight.bold,
       ),
-
-      // Ссылки
       a: TextStyle(
         color: colorScheme.primary,
         decoration: TextDecoration.underline,
       ),
-
-      // Списки
       listBullet: textTheme.bodyMedium?.copyWith(
         color: colorScheme.onBackground,
       ),
       listIndent: 24.0,
-
-      // Код
       code: TextStyle(
         backgroundColor: colorScheme.surfaceVariant.withOpacity(0.5),
         color: colorScheme.onSurfaceVariant,
@@ -883,8 +958,6 @@ class _ProjectScreenState extends State<ProjectScreen> {
         color: colorScheme.surfaceVariant.withOpacity(0.5),
         borderRadius: BorderRadius.circular(4),
       ),
-
-      // Цитаты
       blockquote: textTheme.bodyMedium?.copyWith(
         color: colorScheme.onBackground.withOpacity(0.8),
       ),
@@ -893,8 +966,6 @@ class _ProjectScreenState extends State<ProjectScreen> {
         color: colorScheme.surfaceVariant.withOpacity(0.3),
         border: Border(left: BorderSide(color: colorScheme.primary, width: 4)),
       ),
-
-      // Горизонтальная линия
       horizontalRuleDecoration: BoxDecoration(
         border: Border(
           top: BorderSide(
@@ -903,8 +974,6 @@ class _ProjectScreenState extends State<ProjectScreen> {
           ),
         ),
       ),
-
-      // Таблицы
       tableHead: textTheme.bodyMedium?.copyWith(
         color: colorScheme.onBackground,
         fontWeight: FontWeight.bold,
@@ -918,12 +987,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
       ),
       tableCellsPadding: const EdgeInsets.all(8),
       tableCellsDecoration: BoxDecoration(color: colorScheme.surface),
-
-      // Элементы списка
       checkbox: textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
       listBulletPadding: const EdgeInsets.only(right: 4),
-
-      // Стили для выделенного текста
       strong: TextStyle(
         fontWeight: FontWeight.bold,
         color: colorScheme.onBackground,
@@ -936,8 +1001,6 @@ class _ProjectScreenState extends State<ProjectScreen> {
         decoration: TextDecoration.lineThrough,
         color: colorScheme.onBackground.withOpacity(0.6),
       ),
-
-      // Отступы
       blockSpacing: 16.0,
       textScaleFactor: 1.0,
     );
