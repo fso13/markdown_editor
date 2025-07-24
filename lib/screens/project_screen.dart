@@ -15,7 +15,7 @@ import 'package:path/path.dart' as p;
 class ProjectScreen extends StatefulWidget {
   final Project project;
 
-  const ProjectScreen({Key? key, required this.project}) : super(key: key);
+  const ProjectScreen({super.key, required this.project});
 
   @override
   State<ProjectScreen> createState() => _ProjectScreenState();
@@ -33,8 +33,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
   // Новые переменные для управления разделителем
   double _splitRatio = 0.5;
   bool _isDragging = false;
-  double _minSplitRatio = 0.2;
-  double _maxSplitRatio = 0.8;
+  final double _minSplitRatio = 0.2;
+  final double _maxSplitRatio = 0.8;
 
   @override
   void initState() {
@@ -158,7 +158,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
       ).writeFile(_selectedFilePath, _fileControllers[_selectedFilePath]!.text);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           content: Text(
             'Файл сохранён',
             style: TextStyle(
@@ -244,7 +244,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             content: Text(
               'PDF успешно экспортирован',
               style: TextStyle(
@@ -332,7 +332,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
         return true;
       },
       child: Scaffold(
-        backgroundColor: colorScheme.background,
+        backgroundColor: colorScheme.surface,
         appBar: AppBar(
           backgroundColor: colorScheme.surface,
           title: Text(
@@ -461,8 +461,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
         floatingActionButton: FloatingActionButton(
           backgroundColor: colorScheme.primary,
           onPressed: _createNewFile,
-          child: Icon(Icons.note_add, color: colorScheme.onPrimary),
           tooltip: 'Новый файл',
+          child: Icon(Icons.note_add, color: colorScheme.onPrimary),
         ),
         body: Column(
           children: [
@@ -489,7 +489,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                             ),
                             decoration: InputDecoration(
                               filled: true,
-                              fillColor: colorScheme.surfaceVariant,
+                              fillColor: colorScheme.surfaceContainerHighest,
                               hintText: 'Поиск файлов...',
                               prefixIcon: Icon(
                                 Icons.search,
@@ -571,7 +571,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                             child: Text(
                               'Выберите файл или создайте новый',
                               style: textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onBackground,
+                                color: colorScheme.onSurface,
                               ),
                             ),
                           );
@@ -583,7 +583,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                               listenable: _fileControllers[_selectedFilePath]!,
                               builder: (context, _) {
                                 return Container(
-                                  color: colorScheme.background,
+                                  color: colorScheme.surface,
                                   child: Markdown(
                                     data:
                                         _fileControllers[_selectedFilePath]
@@ -668,7 +668,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                                             _fileControllers[_selectedFilePath]!,
                                         builder: (context, _) {
                                           return Container(
-                                            color: colorScheme.background,
+                                            color: colorScheme.surface,
                                             child: Markdown(
                                               data:
                                                   _fileControllers[_selectedFilePath]
@@ -759,7 +759,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                                             _fileControllers[_selectedFilePath]!,
                                         builder: (context, _) {
                                           return Container(
-                                            color: colorScheme.background,
+                                            color: colorScheme.surface,
                                             child: Markdown(
                                               data:
                                                   _fileControllers[_selectedFilePath]
@@ -912,31 +912,31 @@ class _ProjectScreenState extends State<ProjectScreen> {
 
     return MarkdownStyleSheet(
       p: textTheme.bodyMedium?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
         height: 1.5,
       ),
       h1: textTheme.displaySmall?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
         fontWeight: FontWeight.bold,
       ),
       h2: textTheme.headlineMedium?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
         fontWeight: FontWeight.bold,
       ),
       h3: textTheme.headlineSmall?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
         fontWeight: FontWeight.bold,
       ),
       h4: textTheme.titleLarge?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
         fontWeight: FontWeight.bold,
       ),
       h5: textTheme.titleMedium?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
         fontWeight: FontWeight.bold,
       ),
       h6: textTheme.titleSmall?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
         fontWeight: FontWeight.bold,
       ),
       a: TextStyle(
@@ -944,26 +944,26 @@ class _ProjectScreenState extends State<ProjectScreen> {
         decoration: TextDecoration.underline,
       ),
       listBullet: textTheme.bodyMedium?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
       ),
       listIndent: 24.0,
       code: TextStyle(
-        backgroundColor: colorScheme.surfaceVariant.withOpacity(0.5),
+        backgroundColor: colorScheme.surfaceContainerHighest.withOpacity(0.5),
         color: colorScheme.onSurfaceVariant,
         fontFamily: 'RobotoMono',
         fontSize: 14,
       ),
       codeblockPadding: const EdgeInsets.all(16),
       codeblockDecoration: BoxDecoration(
-        color: colorScheme.surfaceVariant.withOpacity(0.5),
+        color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
         borderRadius: BorderRadius.circular(4),
       ),
       blockquote: textTheme.bodyMedium?.copyWith(
-        color: colorScheme.onBackground.withOpacity(0.8),
+        color: colorScheme.onSurface.withOpacity(0.8),
       ),
       blockquotePadding: const EdgeInsets.symmetric(horizontal: 16),
       blockquoteDecoration: BoxDecoration(
-        color: colorScheme.surfaceVariant.withOpacity(0.3),
+        color: colorScheme.surfaceContainerHighest.withOpacity(0.3),
         border: Border(left: BorderSide(color: colorScheme.primary, width: 4)),
       ),
       horizontalRuleDecoration: BoxDecoration(
@@ -975,11 +975,11 @@ class _ProjectScreenState extends State<ProjectScreen> {
         ),
       ),
       tableHead: textTheme.bodyMedium?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
         fontWeight: FontWeight.bold,
       ),
       tableBody: textTheme.bodyMedium?.copyWith(
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
       ),
       tableBorder: TableBorder.all(
         color: colorScheme.outline.withOpacity(0.5),
@@ -991,15 +991,15 @@ class _ProjectScreenState extends State<ProjectScreen> {
       listBulletPadding: const EdgeInsets.only(right: 4),
       strong: TextStyle(
         fontWeight: FontWeight.bold,
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
       ),
       em: TextStyle(
         fontStyle: FontStyle.italic,
-        color: colorScheme.onBackground,
+        color: colorScheme.onSurface,
       ),
       del: TextStyle(
         decoration: TextDecoration.lineThrough,
-        color: colorScheme.onBackground.withOpacity(0.6),
+        color: colorScheme.onSurface.withOpacity(0.6),
       ),
       blockSpacing: 16.0,
       textScaleFactor: 1.0,

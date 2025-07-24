@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class MarkdownToolbar extends StatelessWidget {
   final ValueChanged<String> onAction;
 
-  const MarkdownToolbar({Key? key, required this.onAction}) : super(key: key);
+  const MarkdownToolbar({super.key, required this.onAction});
 
   @override
   Widget build(BuildContext context) {

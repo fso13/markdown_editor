@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/app_settings.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({Key? key}) : super(key: key);
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -39,7 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         iconTheme: IconThemeData(color: colorScheme.onPrimary),
       ),
       body: Container(
-        color: colorScheme.background,
+        color: colorScheme.surface,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -60,7 +60,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListTile(
       title: Text(
         'Тема приложения',
-        style: TextStyle(color: colorScheme.onBackground),
+        style: TextStyle(color: colorScheme.onSurface),
       ),
       trailing: Container(
         decoration: BoxDecoration(
@@ -107,7 +107,7 @@ Widget _buildFontSelector(AppSettingsService service, ColorScheme colorScheme) {
   return ListTile(
     title: Text(
       'Шрифт',
-      style: TextStyle(color: colorScheme.onBackground),
+      style: TextStyle(color: colorScheme.onSurface),
     ),
     trailing: Container(
       decoration: BoxDecoration(
@@ -159,12 +159,12 @@ Widget _buildFontSelector(AppSettingsService service, ColorScheme colorScheme) {
     return ListTile(
       title: Text(
         'Размер шрифта: ${_fontSize.toStringAsFixed(1)}',
-        style: TextStyle(color: colorScheme.onBackground),
+        style: TextStyle(color: colorScheme.onSurface),
       ),
       subtitle: SliderTheme(
         data: SliderThemeData(
           activeTrackColor: colorScheme.primary,
-          inactiveTrackColor: colorScheme.surfaceVariant,
+          inactiveTrackColor: colorScheme.surfaceContainerHighest,
           thumbColor: colorScheme.primary,
           overlayColor: colorScheme.primary.withOpacity(0.1),
           valueIndicatorColor: colorScheme.primary,

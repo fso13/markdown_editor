@@ -12,7 +12,7 @@ import 'project_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({Key? key}) : super(key: key);
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -257,8 +257,8 @@ class _HomeScreenState extends State<HomeScreen> {
             FloatingActionButton(
               onPressed: () => _openSettings(context, settingsService),
               heroTag: 'settings',
-              child: const Icon(Icons.settings),
               tooltip: 'Настройки',
+              child: const Icon(Icons.settings),
             ),
 
             // Правые кнопки (вложенный Row)
@@ -267,15 +267,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 FloatingActionButton(
                   onPressed: _importFolder,
                   heroTag: 'import',
-                  child: const Icon(Icons.create_new_folder),
                   tooltip: 'Импортировать папку',
+                  child: const Icon(Icons.create_new_folder),
                 ),
                 const SizedBox(width: 16),
                 FloatingActionButton(
                   onPressed: _createNewProject,
                   heroTag: 'create',
-                  child: const Icon(Icons.add),
                   tooltip: 'Новый проект',
+                  child: const Icon(Icons.add),
                 ),
               ],
             ),

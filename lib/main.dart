@@ -29,7 +29,7 @@ runApp(
 }
 
 class MarkdownEditorApp extends StatelessWidget {
-  const MarkdownEditorApp({Key? key}) : super(key: key);
+  const MarkdownEditorApp({super.key});
 
   @override
   Widget build(BuildContext context) {

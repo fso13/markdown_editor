@@ -7,9 +7,9 @@ class EditorScreen extends StatefulWidget {
   final String filePath;
 
   const EditorScreen({
-    Key? key,
+    super.key,
     required this.filePath,
-  }) : super(key: key);
+  });
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
