@@ -42,6 +42,7 @@ dependencies:
   printing: ^5.14.2      # Печать/сохранение PDF
   htmltopdfwidgets: ^1.1.0
   cupertino_icons: ^1.0.8
+  flutter_html: ^3.0.0
 
 dev_dependencies:
   flutter_test:
@@ -63,6 +64,7 @@ flutter:
     - assets/fonts/Roboto-Bold.ttf
     - assets/fonts/Roboto-Italic.ttf
     - assets/fonts/Roboto-Regular.ttf
+    - assets/fonts/Roboto-BoldItalic.ttf
 
 
   # The following line ensures that the Material Icons font is

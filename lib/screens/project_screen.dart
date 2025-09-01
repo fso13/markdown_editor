@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:markdown_editor/services/pdf_export_service.dart';
 import 'package:provider/provider.dart';
-import 'package:uuid/uuid.dart';
 import 'dart:io';
 import '../models/project.dart';
 import '../services/file_service.dart';
@@ -36,6 +35,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
   final double _minSplitRatio = 0.2;
   final double _maxSplitRatio = 0.8;
 
+  // Новые переменные для файловой навигации
+  final List<String> _currentPathStack = [];
+  final Map<String, List<FileSystemEntity>> _directoryCache = {};
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +47,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
         : '';
     _initializeControllers();
     _loadCurrentFile();
+    _currentPathStack.add(widget.project.directoryPath);
   }
 
   void _initializeControllers() {
@@ -64,6 +68,45 @@ class _ProjectScreenState extends State<ProjectScreen> {
     } catch (e) {
       _fileControllers[_selectedFilePath]?.text =
           '# ${_selectedFilePath.split('/').last}\n\n';
+    }
+  }
+
+  Future<List<FileSystemEntity>> _getDirectoryContents(String path) async {
+    if (_directoryCache.containsKey(path)) {
+      return _directoryCache[path]!;
+    }
+
+    try {
+      final directory = Directory(path);
+      final contents = await directory.list().toList();
+      
+      // Сортируем: сначала папки, потом файлы, по алфавиту
+      contents.sort((a, b) {
+        if (a is Directory && b is! Directory) return -1;
+        if (a is! Directory && b is Directory) return 1;
+        return p.basename(a.path).compareTo(p.basename(b.path));
+      });
+
+      _directoryCache[path] = contents;
+      return contents;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  String get _currentDirectory => _currentPathStack.last;
+
+  void _navigateToDirectory(String path) {
+    setState(() {
+      _currentPathStack.add(path);
+    });
+  }
+
+  void _navigateUp() {
+    if (_currentPathStack.length > 1) {
+      setState(() {
+        _currentPathStack.removeLast();
+      });
     }
   }
 
@@ -137,17 +180,95 @@ class _ProjectScreenState extends State<ProjectScreen> {
     if (fileName == null || fileName.isEmpty) return;
 
     final newFilePath =
-        '${widget.project.directoryPath}/${fileName.replaceAll('.md', '')}.md';
+        '$_currentDirectory/${fileName.replaceAll('.md', '')}.md';
     await File(newFilePath).writeAsString('# $fileName\n\n');
 
     setState(() {
       widget.project.filePaths.add(newFilePath);
       _fileControllers[newFilePath] = TextEditingController();
       _selectedFilePath = newFilePath;
+      _directoryCache.remove(_currentDirectory); // Инвалидируем кэш
     });
 
     await _projectService.updateProject(widget.project);
     _loadCurrentFile();
+  }
+
+  Future<void> _createNewFolder() async {
+    final folderName = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final controller = TextEditingController();
+        return Theme(
+          data: Theme.of(context),
+          child: AlertDialog(
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            title: Text(
+              'Новая папка',
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+            ),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+              decoration: InputDecoration(
+                labelText: 'Имя папки',
+                hintText: 'новая_папка',
+                labelStyle: TextStyle(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withOpacity(0.6),
+                ),
+                hintStyle: TextStyle(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withOpacity(0.4),
+                ),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  'Отмена',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, controller.text),
+                child: Text(
+                  'Создать',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (folderName == null || folderName.isEmpty) return;
+
+    final newFolderPath = '$_currentDirectory/$folderName';
+    await Directory(newFolderPath).create();
+
+    setState(() {
+      _directoryCache.remove(_currentDirectory); // Инвалидируем кэш
+    });
   }
 
   Future<void> _saveCurrentFile() async {
@@ -227,6 +348,52 @@ class _ProjectScreenState extends State<ProjectScreen> {
               ? widget.project.filePaths.first
               : '';
         }
+        _directoryCache.remove(_currentDirectory); // Инвалидируем кэш
+      });
+    }
+  }
+
+  Future<void> _deleteFolder(String folderPath) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => Theme(
+        data: Theme.of(context),
+        child: AlertDialog(
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          title: Text(
+            'Удалить папку?',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
+          content: Text(
+            'Папка "${folderPath.split('/').last}" и все её содержимое будут удалены безвозвратно',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(
+                'Отмена',
+                style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                'Удалить',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed == true) {
+      await Directory(folderPath).delete(recursive: true);
+      setState(() {
+        // Удаляем файлы из проекта, которые были в этой папке
+        widget.project.filePaths.removeWhere((path) => path.startsWith('$folderPath/'));
+        _directoryCache.remove(_currentDirectory); // Инвалидируем кэш
       });
     }
   }
@@ -280,13 +447,6 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
-
-    final filteredFiles = widget.project.filePaths
-        .where(
-          (path) =>
-              path.toLowerCase().contains(_searchController.text.toLowerCase()),
-        )
-        .toList();
 
     return WillPopScope(
       onWillPop: () async {
@@ -458,11 +618,24 @@ class _ProjectScreenState extends State<ProjectScreen> {
             ),
           ],
         ),
-        floatingActionButton: FloatingActionButton(
-          backgroundColor: colorScheme.primary,
-          onPressed: _createNewFile,
-          tooltip: 'Новый файл',
-          child: Icon(Icons.note_add, color: colorScheme.onPrimary),
+        floatingActionButton: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            FloatingActionButton(
+              backgroundColor: colorScheme.primary,
+              onPressed: _createNewFolder,
+              tooltip: 'Новая папка',
+              mini: true,
+              child: Icon(Icons.create_new_folder, color: colorScheme.onPrimary),
+            ),
+            SizedBox(height: 8),
+            FloatingActionButton(
+              backgroundColor: colorScheme.primary,
+              onPressed: _createNewFile,
+              tooltip: 'Новый файл',
+              child: Icon(Icons.note_add, color: colorScheme.onPrimary),
+            ),
+          ],
         ),
         body: Column(
           children: [
@@ -480,6 +653,31 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     ),
                     child: Column(
                       children: [
+                        // Хлебные крошки для навигации
+                        Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Row(
+                            children: [
+                              if (_currentPathStack.length > 1)
+                                IconButton(
+                                  icon: Icon(Icons.arrow_back,
+                                      size: 20, color: colorScheme.onSurface),
+                                  onPressed: _navigateUp,
+                                  tooltip: 'Назад',
+                                ),
+                              Expanded(
+                                child: Text(
+                                  p.basename(_currentDirectory),
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                         Padding(
                           padding: const EdgeInsets.all(8.0),
                           child: TextField(
@@ -513,49 +711,88 @@ class _ProjectScreenState extends State<ProjectScreen> {
                           ),
                         ),
                         Expanded(
-                          child: ListView.builder(
-                            itemCount: filteredFiles.length,
-                            itemBuilder: (context, index) {
-                              final filePath = filteredFiles[index];
-                              final fileName = p.basename(filePath);
-                              return Material(
-                                color: filePath == _selectedFilePath
-                                    ? colorScheme.primaryContainer
-                                    : colorScheme.surface,
-                                child: ListTile(
-                                  leading: Icon(
-                                    Icons.description,
-                                    color: filePath == _selectedFilePath
-                                        ? colorScheme.onPrimaryContainer
-                                        : colorScheme.onSurface,
-                                  ),
-                                  title: Text(
-                                    fileName,
+                          child: FutureBuilder<List<FileSystemEntity>>(
+                            future: _getDirectoryContents(_currentDirectory),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState == ConnectionState.waiting) {
+                                return Center(child: CircularProgressIndicator());
+                              }
+
+                              if (snapshot.hasError) {
+                                return Center(
+                                  child: Text(
+                                    'Ошибка загрузки',
                                     style: textTheme.bodyMedium?.copyWith(
-                                      color: filePath == _selectedFilePath
-                                          ? colorScheme.onPrimaryContainer
-                                          : colorScheme.onSurface,
+                                      color: colorScheme.error,
                                     ),
                                   ),
-                                  onTap: () {
-                                    if (_selectedFilePath != filePath) {
-                                      setState(() {
-                                        _selectedFilePath = filePath;
-                                        _loadCurrentFile();
-                                      });
-                                    }
-                                  },
-                                  trailing: IconButton(
-                                    icon: Icon(
-                                      Icons.delete,
-                                      size: 18,
-                                      color: filePath == _selectedFilePath
-                                          ? colorScheme.onPrimaryContainer
-                                          : colorScheme.onSurface,
+                                );
+                              }
+
+                              final contents = snapshot.data ?? [];
+                              final searchText = _searchController.text.toLowerCase();
+
+                              final filteredContents = contents.where((entity) {
+                                final name = p.basename(entity.path).toLowerCase();
+                                return searchText.isEmpty || name.contains(searchText);
+                              }).toList();
+
+                              return ListView.builder(
+                                itemCount: filteredContents.length,
+                                itemBuilder: (context, index) {
+                                  final entity = filteredContents[index];
+                                  final isDirectory = entity is Directory;
+                                  final fileName = p.basename(entity.path);
+                                  final isSelected = !isDirectory && entity.path == _selectedFilePath;
+
+                                  return Material(
+                                    color: isSelected
+                                        ? colorScheme.primaryContainer
+                                        : colorScheme.surface,
+                                    child: ListTile(
+                                      leading: Icon(
+                                        isDirectory ? Icons.folder : Icons.description,
+                                        color: isSelected
+                                            ? colorScheme.onPrimaryContainer
+                                            : (isDirectory 
+                                                ? colorScheme.primary 
+                                                : colorScheme.onSurface),
+                                      ),
+                                      title: Text(
+                                        fileName,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          color: isSelected
+                                              ? colorScheme.onPrimaryContainer
+                                              : colorScheme.onSurface,
+                                        ),
+                                      ),
+                                      onTap: () {
+                                        if (isDirectory) {
+                                          _navigateToDirectory(entity.path);
+                                        } else {
+                                          if (_selectedFilePath != entity.path) {
+                                            setState(() {
+                                              _selectedFilePath = entity.path;
+                                              _loadCurrentFile();
+                                            });
+                                          }
+                                        }
+                                      },
+                                      trailing: IconButton(
+                                        icon: Icon(
+                                          Icons.delete,
+                                          size: 18,
+                                          color: isSelected
+                                              ? colorScheme.onPrimaryContainer
+                                              : colorScheme.onSurface,
+                                        ),
+                                        onPressed: () => isDirectory
+                                            ? _deleteFolder(entity.path)
+                                            : _deleteFile(entity.path),
+                                      ),
                                     ),
-                                    onPressed: () => _deleteFile(filePath),
-                                  ),
-                                ),
+                                  );
+                                },
                               );
                             },
                           ),

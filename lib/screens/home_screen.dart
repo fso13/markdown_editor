@@ -75,6 +75,47 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _renameProject(Project project) async {
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final controller = TextEditingController(text: project.name);
+        return AlertDialog(
+          title: const Text('Переименовать проект'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Новое название'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Отмена'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, controller.text),
+              child: const Text('Сохранить'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (newName == null || newName.isEmpty || newName == project.name) return;
+
+    try {
+      await _projectService.renameProject(project.id, newName);
+      _loadProjects();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Проект успешно переименован')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ошибка переименования проекта: $e')),
+      );
+    }
+  }
+
   void _openProject(Project project) {
     Navigator.push(
       context,
@@ -156,7 +197,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openProjectFolder(Project project) async {
-    // Предполагаем, что project.path содержит путь к папке проекта
     final uri = Uri.file(project.directoryPath);
 
     if (await canLaunchUrl(uri)) {
@@ -172,51 +212,66 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _importFolder() async {
     try {
-      // Используем пакет file_picker для выбора папки
       final directory = await FilePicker.platform.getDirectoryPath();
 
       if (directory != null && directory.isNotEmpty) {
-        // Здесь обрабатываем выбранную папку
-        // Например, можно добавить её в список проектов
-        final projectName = directory.split(Platform.pathSeparator).last;
+        // Получаем имя папки по умолчанию
+        final defaultName = directory.split(Platform.pathSeparator).last;
 
-        // Показываем диалог подтверждения
-        final confirm = await showDialog<bool>(
+        // Запрашиваем название проекта
+        final projectName = await showDialog<String>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Импортировать папку?'),
-            content: Text('Вы хотите импортировать папку "$projectName"?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Отмена'),
+          builder: (context) {
+            final controller = TextEditingController(text: defaultName);
+            return AlertDialog(
+              title: const Text('Импортировать папку'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Введите название для нового проекта:'),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Название проекта',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
               ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Импортировать'),
-              ),
-            ],
-          ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Отмена'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, controller.text),
+                  child: const Text('Импортировать'),
+                ),
+              ],
+            );
+          },
         );
 
-        if (confirm == true) {
-          try {
-            final project = await _projectService.importDirectoryProject(
-              projectName,
-              directory,
-            );
+        if (projectName == null || projectName.isEmpty) return;
 
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Папка "$projectName" успешно импортирована'),
-              ),
-            );
-            _openProject(project);
-          } catch (e) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Ошибка создания проекта: $e')),
-            );
-          }
+        try {
+          final project = await _projectService.importDirectoryProject(
+            projectName,
+            directory,
+          );
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Папка "$projectName" успешно импортирована'),
+            ),
+          );
+          _openProject(project);
+        } catch (e) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Ошибка создания проекта: $e')),
+          );
         }
       }
     } catch (e) {
@@ -247,21 +302,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Мои проекты')),
       floatingActionButton: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 24.0,
-        ), // Отступ слева и справа
+        padding: const EdgeInsets.symmetric(horizontal: 24.0),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Левая кнопка (настройки)
             FloatingActionButton(
               onPressed: () => _openSettings(context, settingsService),
               heroTag: 'settings',
               tooltip: 'Настройки',
               child: const Icon(Icons.settings),
             ),
-
-            // Правые кнопки (вложенный Row)
             Row(
               children: [
                 FloatingActionButton(
@@ -340,6 +390,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    IconButton(
+                      icon: const Icon(Icons.edit),
+                      onPressed: () => _renameProject(project),
+                      tooltip: 'Переименовать проект',
+                    ),
                     IconButton(
                       icon: const Icon(Icons.folder_open),
                       onPressed: () => _openProjectFolder(project),

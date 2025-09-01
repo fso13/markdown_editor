@@ -36,6 +36,8 @@ class ProjectService {
           if(p.extension(entity.path).contains('md')){
             filePaths.add(entity.path);
           }
+        } else{
+          filePaths.addAll( await _getFilePaths(entity.path));
         }
       }
     } catch (e) {
@@ -115,4 +117,23 @@ class ProjectService {
       projects.map((p) => jsonEncode(p.toJson())).toList(),
     );
   }
+
+  Future<void> renameProject(String projectId, String newName) async {
+  final prefs = await SharedPreferences.getInstance();
+  final projects = await loadProjects();
+  final index = projects.indexWhere((p) => p.id == projectId);
+  
+  if (index != -1) {
+    // Создаем обновленный проект с новым именем
+    final updatedProject = projects[index].copyWith(name: newName);
+    projects[index] = updatedProject;
+    
+    await prefs.setStringList(
+      _projectsKey,
+      projects.map((p) => jsonEncode(p.toJson())).toList(),
+    );
+  } else {
+    throw Exception('Project not found');
+  }
+}
 }

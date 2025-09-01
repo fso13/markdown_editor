@@ -3,7 +3,6 @@ import 'package:markdown_editor/markdown_theme.dart';
 import 'package:markdown_editor/services/file_service.dart';
 import 'package:markdown_editor/services/project_service.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'models/app_settings.dart';
 import 'services/app_settings.dart';
 import 'screens/home_screen.dart';
@@ -16,7 +15,7 @@ void main() async {
 
   await settingsService.loadSettings();
 
-runApp(
+  runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: settingsService),
@@ -61,12 +60,10 @@ class MarkdownEditorApp extends StatelessWidget {
   // Метод для построения темы
   ThemeData _buildTheme(Brightness brightness, AppSettings settings) {
     final isDark = brightness == Brightness.dark;
-    final primaryColor =Colors.deepPurple;
-    final backgroundColor =
-        
-            isDark
-            ? const Color(0xFF121212)
-            : const Color(0xFFF5F5F5);
+    final primaryColor = Colors.deepPurple;
+    final backgroundColor = isDark
+        ? const Color(0xFF121212)
+        : const Color(0xFFF5F5F5);
 
     // Цвета текста
     final textColor = isDark ? Colors.white : Colors.black87;
@@ -98,6 +95,25 @@ class MarkdownEditorApp extends StatelessWidget {
 
     // Расширенная тема с кастомизацией
     return baseTheme.copyWith(
+dialogTheme: DialogThemeData(
+      backgroundColor: isDark
+          ? primaryColor.withAlpha((255.0 * 0.2).round())
+          : primaryColor,
+      elevation: 10,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16.0),
+      ),
+      titleTextStyle: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+        color: Colors.black,
+      ),
+      contentTextStyle: TextStyle(
+        fontSize: 16,
+        color: Colors.grey[800],
+      ),
+    ),
+ 
       textTheme: _buildTextTheme(
         baseTheme.textTheme,
         textColor,
@@ -119,6 +135,7 @@ class MarkdownEditorApp extends StatelessWidget {
       chipTheme: _buildChipTheme(primaryColor, isDark),
       dividerTheme: _buildDividerTheme(primaryColor),
       listTileTheme: _buildListTileTheme(primaryColor, isDark),
+
       extensions: <ThemeExtension<dynamic>>[
         MarkdownTheme(
           heading1: TextStyle(
@@ -183,8 +200,9 @@ class MarkdownEditorApp extends StatelessWidget {
 
   AppBarTheme _buildAppBarTheme(Color primaryColor, bool isDark) {
     return AppBarTheme(
-      backgroundColor:
-          isDark ? primaryColor.withAlpha((255.0 * 0.2).round()) : primaryColor,
+      backgroundColor: isDark
+          ? primaryColor.withAlpha((255.0 * 0.2).round())
+          : primaryColor,
       elevation: 0,
       centerTitle: true,
       iconTheme: const IconThemeData(color: Colors.white),
@@ -201,8 +219,9 @@ class MarkdownEditorApp extends StatelessWidget {
       elevation: 1,
       margin: const EdgeInsets.all(8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      color:
-          isDark ? primaryColor.withAlpha((255.0 * 0.1).round()) : Colors.white,
+      color: isDark
+          ? primaryColor.withAlpha((255.0 * 0.1).round())
+          : Colors.white,
     );
   }
 
@@ -244,10 +263,9 @@ class MarkdownEditorApp extends StatelessWidget {
   ) {
     return InputDecorationTheme(
       filled: true,
-      fillColor:
-          isDark
-              ? Colors.white.withAlpha((255.0 * 0.05).round())
-              : Colors.black.withAlpha((255.0 * 0.03).round()),
+      fillColor: isDark
+          ? Colors.white.withAlpha((255.0 * 0.05).round())
+          : Colors.black.withAlpha((255.0 * 0.03).round()),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -336,14 +354,12 @@ class MarkdownEditorApp extends StatelessWidget {
 
   ListTileThemeData _buildListTileTheme(Color primaryColor, bool isDark) {
     return ListTileThemeData(
-      tileColor:
-          isDark
-              ? primaryColor.withAlpha((255.0 * 0.08).round())
-              : primaryColor.withAlpha((255.0 * 0.04).round()),
-      iconColor:
-          isDark
-              ? primaryColor.withAlpha((255.0 * 0.8).round())
-              : primaryColor.withAlpha((255.0 * 0.7).round()),
+      tileColor: isDark
+          ? primaryColor.withAlpha((255.0 * 0.08).round())
+          : primaryColor.withAlpha((255.0 * 0.04).round()),
+      iconColor: isDark
+          ? primaryColor.withAlpha((255.0 * 0.8).round())
+          : primaryColor.withAlpha((255.0 * 0.7).round()),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       titleTextStyle: TextStyle(

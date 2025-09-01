@@ -13,6 +13,22 @@ class Project {
     required this.filePaths,
   });
 
+  Project copyWith({
+    String? id,
+    String? name,
+    String? directoryPath,
+    DateTime? createdAt,
+    List<String>? filePaths,
+  }) {
+    return Project(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      directoryPath: directoryPath ?? this.directoryPath,
+      createdAt: createdAt ?? this.createdAt,
+      filePaths: filePaths ?? this.filePaths,
+    );
+  }
+
   String get mainFilePath => filePaths.isNotEmpty ? filePaths.first : '';
 
   factory Project.fromJson(Map<String, dynamic> json) {

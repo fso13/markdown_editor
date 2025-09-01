@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:htmltopdfwidgets/htmltopdfwidgets.dart';
+import 'package:markdown_editor/services/printing_pdf_generator.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -42,10 +43,12 @@ class PdfExportService {
       );
 
       if (outputPath != null) {
-        final pdf = pw.Document();
-        final widgets = await HTMLToPdf().convert(htmlContent, fontFallback: [ttf,italicTtf,boldTtf]);
-        pdf.addPage(pw.MultiPage(build: (context) => widgets));
-        File(outputPath).writeAsBytes(await pdf.save());
+
+        PrintingPdfGenerator.generatePdfFromHtml(htmlContent: htmlContent, fileName: outputPath);
+        // final pdf = pw.Document();
+        // final widgets = await HTMLToPdf().convertMarkdown(markdownContent, fontFallback: [ttf,italicTtf,boldTtf]);
+        // pdf.addPage(pw.MultiPage(build: (context) => widgets));
+        // File(outputPath).writeAsBytes(await pdf.save());
       }
     } catch (e) {
       throw Exception('PDF export failed: $e');
