@@ -10,7 +10,6 @@ class ProjectService {
   static const String _projectsKey = 'saved_projects';
   final Uuid _uuid = Uuid();
 
-
   Future<Project> importDirectoryProject(String name, String projectDir) async {
     await Directory(projectDir).create(recursive: true);
 
@@ -33,11 +32,11 @@ class ProjectService {
     try {
       await for (var entity in dir.list(recursive: false)) {
         if (entity is File) {
-          if(p.extension(entity.path).contains('md')){
+          if (p.extension(entity.path).contains('md')) {
             filePaths.add(entity.path);
           }
-        } else{
-          filePaths.addAll( await _getFilePaths(entity.path));
+        } else {
+          filePaths.addAll(await _getFilePaths(entity.path));
         }
       }
     } catch (e) {
@@ -47,11 +46,13 @@ class ProjectService {
     return filePaths;
   }
 
-    Future<List<Project>> loadProjects() async {
+  Future<List<Project>> loadProjects() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final projectsJson = prefs.getStringList(_projectsKey) ?? [];
-      return projectsJson.map((json) => Project.fromJson(jsonDecode(json))).toList();
+      return projectsJson
+          .map((json) => Project.fromJson(jsonDecode(json)))
+          .toList();
     } catch (e) {
       print('Error loading projects: $e');
       return [];
@@ -62,7 +63,7 @@ class ProjectService {
     final dir = await getApplicationDocumentsDirectory();
     final projectDir = '${dir.path}/projects/${_uuid.v4()}';
     await Directory(projectDir).create(recursive: true);
-    
+
     final newProject = Project(
       id: _uuid.v4(),
       name: name,
@@ -79,7 +80,7 @@ class ProjectService {
     final prefs = await SharedPreferences.getInstance();
     final projects = await loadProjects();
     final index = projects.indexWhere((p) => p.id == project.id);
-    
+
     if (index != -1) {
       projects[index] = project;
       await prefs.setStringList(
@@ -94,12 +95,14 @@ class ProjectService {
     final projects = await loadProjects();
 
     if (deleteFiles) {
-        // Удаляем файлы проекта
-        final dir = Directory(projects.firstWhere((p)=> p.id ==projectId ).directoryPath);
-        if (await dir.exists()) {
-          await dir.delete(recursive: true);
-        }
+      // Удаляем файлы проекта
+      final dir = Directory(
+        projects.firstWhere((p) => p.id == projectId).directoryPath,
+      );
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
       }
+    }
 
     projects.removeWhere((p) => p.id == projectId);
     await prefs.setStringList(
@@ -119,21 +122,21 @@ class ProjectService {
   }
 
   Future<void> renameProject(String projectId, String newName) async {
-  final prefs = await SharedPreferences.getInstance();
-  final projects = await loadProjects();
-  final index = projects.indexWhere((p) => p.id == projectId);
-  
-  if (index != -1) {
-    // Создаем обновленный проект с новым именем
-    final updatedProject = projects[index].copyWith(name: newName);
-    projects[index] = updatedProject;
-    
-    await prefs.setStringList(
-      _projectsKey,
-      projects.map((p) => jsonEncode(p.toJson())).toList(),
-    );
-  } else {
-    throw Exception('Project not found');
+    final prefs = await SharedPreferences.getInstance();
+    final projects = await loadProjects();
+    final index = projects.indexWhere((p) => p.id == projectId);
+
+    if (index != -1) {
+      // Создаем обновленный проект с новым именем
+      final updatedProject = projects[index].copyWith(name: newName);
+      projects[index] = updatedProject;
+
+      await prefs.setStringList(
+        _projectsKey,
+        projects.map((p) => jsonEncode(p.toJson())).toList(),
+      );
+    } else {
+      throw Exception('Project not found');
+    }
   }
-}
 }

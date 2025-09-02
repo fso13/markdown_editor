@@ -1,13 +1,10 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' show parse;
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 
 class PrintingPdfGenerator {
   static pw.Font? _regularFont;
@@ -322,23 +319,23 @@ class PrintingPdfGenerator {
             break;
           case 'div':
           case 'span':
-            node.nodes.forEach(
-              (child) => processNode(child, parentStyle: style),
-            );
+            for (var child in node.nodes) {
+              processNode(child, parentStyle: style);
+            }
             break;
           case 'table':
             widgets.add(_buildTable(node));
             widgets.add(pw.SizedBox(height: 8));
             break;
           default:
-            final text = node.text?.trim() ?? '';
+            final text = node.text.trim();
             if (text.isNotEmpty) {
               widgets.add(pw.Text(text, style: style));
             }
             break;
         }
       } else if (node is dom.Text) {
-        final text = node.text?.trim() ?? '';
+        final text = node.text.trim();
         if (text.isNotEmpty) {
           widgets.add(pw.Text(text, style: parentStyle));
         }

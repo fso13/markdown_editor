@@ -23,7 +23,6 @@ class ProjectScreen extends StatefulWidget {
 class _ProjectScreenState extends State<ProjectScreen> {
   bool _isExporting = false;
   late String _selectedFilePath;
-  bool _isPreviewMode = true;
   final TextEditingController _searchController = TextEditingController();
   final Map<String, TextEditingController> _fileControllers = {};
   final ProjectService _projectService = ProjectService();
@@ -528,12 +527,6 @@ class _ProjectScreenState extends State<ProjectScreen> {
               onSelected: (position) {
                 setState(() {
                   _previewPosition = position;
-                  if (position != PreviewPosition.full) {
-                    _isPreviewMode = true;
-                  }
-                  if (position != PreviewPosition.disable) {
-                    _isPreviewMode = false;
-                  }
                   // Сброс соотношения при смене режима
                   _splitRatio = 0.5;
                 });

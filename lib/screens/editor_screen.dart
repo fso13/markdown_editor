@@ -5,10 +5,7 @@ import '../services/file_service.dart';
 class EditorScreen extends StatefulWidget {
   final String filePath;
 
-  const EditorScreen({
-    super.key,
-    required this.filePath,
-  });
+  const EditorScreen({super.key, required this.filePath});
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
@@ -40,8 +37,10 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _loadFile() async {
     try {
-      final content = await Provider.of<FileService>(context, listen: false)
-          .readFile(widget.filePath);
+      final content = await Provider.of<FileService>(
+        context,
+        listen: false,
+      ).readFile(widget.filePath);
       _controller.text = content;
       setState(() => _isChanged = false);
     } catch (e) {
@@ -51,16 +50,18 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _saveFile() async {
     try {
-      await Provider.of<FileService>(context, listen: false)
-          .writeFile(widget.filePath, _controller.text);
+      await Provider.of<FileService>(
+        context,
+        listen: false,
+      ).writeFile(widget.filePath, _controller.text);
       setState(() => _isChanged = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Файл сохранён')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Файл сохранён')));
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ошибка сохранения: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Ошибка сохранения: $e')));
     }
   }
 
