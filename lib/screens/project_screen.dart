@@ -179,7 +179,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
     if (fileName == null || fileName.isEmpty) return;
 
     final newFilePath =
-        '$_currentDirectory/${fileName.replaceAll('.md', '')}.md';
+        '$_currentDirectory${Platform.pathSeparator}${fileName.replaceAll('.md', '')}.md';
     await File(newFilePath).writeAsString('# $fileName\n\n');
 
     setState(() {
@@ -262,7 +262,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
 
     if (folderName == null || folderName.isEmpty) return;
 
-    final newFolderPath = '$_currentDirectory/$folderName';
+    final newFolderPath = '$_currentDirectory${Platform.pathSeparator}$folderName';
     await Directory(newFolderPath).create();
 
     setState(() {
